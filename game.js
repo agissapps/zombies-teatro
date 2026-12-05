@@ -1,6 +1,6 @@
 // Función de Medianoche — zombies cooperativo en pixel art (fase 1: un jugador)
 'use strict';
-const VERSION = 'v19 · Zairene y Naranja con ventaja';
+const VERSION = 'v20 · Palomito vuelve con pociones';
 document.getElementById('ver').textContent = VERSION;
 
 /* ============================ MAPA ============================ */
@@ -249,7 +249,16 @@ function newPlayer(ch, name) {
   };
   // Zairene y Naranja empiezan con ventaja: 5000 puntos y la Soda Coraza (poción roja)
   if (ch === 0 || ch === 3) { p.pts = 5000; p.potions = ['coraza']; p.maxHp = 250; p.hp = 250; }
+  palomitoPerks(p);
   return p;
+}
+// Palomito: cada vez que aparece (al empezar, al revivir, al volver tras desangrarse o con el Jugo Ángel)
+// trae la Soda Coraza (roja) y la Paleta Veloz (morada), y si tiene menos de 3000 puntos sube a 3000
+function palomitoPerks(p) {
+  if (p.ch !== 1) return;
+  for (const id of ['coraza', 'veloz']) if (!p.potions.includes(id)) p.potions.push(id);
+  p.maxHp = 250; p.hp = 250;
+  if (p.pts < 3000) p.pts = 3000;
 }
 // pistola con la que empiezas: 8 en el cargador + 32 de reserva (al rellenar sube a 80)
 function startPistol() { const g = gun('pistola'); g.res = 32; return g; }
@@ -338,6 +347,7 @@ function startRound() {
   const a = G.players.find(alive);
   if (a) for (const p of G.players) if (p.dead && !p.left) {
     Object.assign(p, { dead: false, down: false, hp: 100, maxHp: 100, guns: [startPistol()], cur: 0, relT: 0, potions: [], invT: 3, x: a.x, y: a.y, revT: 0 });
+    palomitoPerks(p);
     p.tp++; flash('¡' + p.name.toUpperCase() + ' VOLVIÓ!');
   }
 }
@@ -472,7 +482,7 @@ function updateZombies(dt) {
 }
 function playerDown(p) {
   if (G.solo && hasPot(p, 'angel')) {   // solo: Jugo Ángel te levanta una vez y pierdes las pociones
-    p.potions = []; p.maxHp = 100; p.hp = 100; p.invT = 3; sfx('power'); flash('¡JUGO ÁNGEL TE LEVANTÓ!');
+    p.potions = []; p.maxHp = 100; p.hp = 100; p.invT = 3; palomitoPerks(p); sfx('power'); flash('¡JUGO ÁNGEL TE LEVANTÓ!');
     for (const z of G.zombies) { const d = Math.hypot(z.x - p.x, z.y - p.y); if (z.st === 'in' && d < 40 && d > 0) move(z, (z.x - p.x) / d * 30, (z.y - p.y) / d * 30, 1, zSolid, 4); }
     return;
   }
@@ -481,7 +491,7 @@ function playerDown(p) {
   if (!G.solo) flash(p.name.toUpperCase() + ' CAYÓ, ¡REVÍVELO!');
 }
 function revive(p) {
-  p.down = false; p.hp = 100; p.maxHp = 100; p.invT = 2; p.revT = 0; sfx('power'); flash('¡' + p.name.toUpperCase() + ' DE VUELTA!');
+  p.down = false; p.hp = 100; p.maxHp = 100; p.invT = 2; p.revT = 0; palomitoPerks(p); sfx('power'); flash('¡' + p.name.toUpperCase() + ' DE VUELTA!');
 }
 function hurtZombie(z, dmg, p, knife) {
   if (G.killT > 0) dmg = 1e9;
